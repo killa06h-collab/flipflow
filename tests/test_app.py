@@ -16,3 +16,28 @@ def test_crud(client):
     item=dict(D,name='Dresser',status='Sourced');r=client.post('/api/items',json=item);assert r.status_code==201;i=r.json()['id'];assert client.get('/api/items').json()[0]['name']=='Dresser';assert client.put(f'/api/items/{i}',json=dict(item,status='Sold')).status_code==200;assert client.get('/api/items').json()[0]['status']=='Sold';assert client.delete(f'/api/items/{i}').status_code==200;assert client.get('/api/items').json()==[];assert client.delete(f'/api/items/{i}').status_code==404
 def test_static(client):
     for p in ['/','/app.js','/style.css','/docs']: assert client.get(p).status_code==200
+
+def test_upgrade_preserves_legacy(client, monkeypatch):
+    import sqlite3, os
+    with sqlite3.connect(os.environ['FLIPFLOW_DB']) as c:
+        c.execute('CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL, status TEXT NOT NULL, purchase INTEGER NOT NULL, materials INTEGER NOT NULL, other INTEGER NOT NULL, sale INTEGER NOT NULL, hours REAL NOT NULL, notes TEXT NOT NULL)')
+        c.execute("INSERT INTO items VALUES (42,'Legacy dresser','Sourced',100,200,300,1000,2,'keep me')")
+    assert client.get('/api/items').json()[0]['notes']=='keep me'
+    assert client.patch('/api/items/42/stage',json={'status':'Listed'}).status_code==200
+    item=client.get('/api/items').json()[0]
+    assert item['status']=='Listed' and item['purchase']==100 and item['id']==42
+    assert client.patch('/api/items/42/stage',json={'status':'invalid'}).status_code==422
+    assert client.patch('/api/items/99/stage',json={'status':'Listed'}).status_code==404
+
+def test_photos(client):
+    import base64
+    data='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII='
+    id=client.post('/api/items',json=dict(D,name='Table')).json()['id']
+    for kind in ['before','after']:
+        assert client.put(f'/api/items/{id}/photos/{kind}',json={'data':data}).status_code==200
+    assert client.get(f'/api/items/{id}/photos').json()=={'before':data,'after':data}
+    assert client.put(f'/api/items/{id}/photos/before',json={'data':'data:text/html;base64,AAAA'}).status_code==422
+    assert client.delete(f'/api/items/{id}').status_code==200
+    assert client.get(f'/api/items/{id}/photos').status_code==404
+    new=client.post('/api/items',json=dict(D,name='New')).json()['id']
+    assert client.get(f'/api/items/{new}/photos').json()=={}
