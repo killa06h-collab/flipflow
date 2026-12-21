@@ -15,7 +15,7 @@ def test_invalid(client,field,value): assert client.post('/api/analyze',json=dic
 def test_crud(client):
     item=dict(D,name='Dresser',status='Sourced');r=client.post('/api/items',json=item);assert r.status_code==201;i=r.json()['id'];assert client.get('/api/items').json()[0]['name']=='Dresser';assert client.put(f'/api/items/{i}',json=dict(item,status='Sold')).status_code==200;assert client.get('/api/items').json()[0]['status']=='Sold';assert client.delete(f'/api/items/{i}').status_code==200;assert client.get('/api/items').json()==[];assert client.delete(f'/api/items/{i}').status_code==404
 def test_static(client):
-    for p in ['/','/app.js','/style.css','/docs']: assert client.get(p).status_code==200
+    for p in ['/','/app.js','/studio.js','/style.css','/docs']: assert client.get(p).status_code==200
 
 def test_upgrade_preserves_legacy(client, monkeypatch):
     import sqlite3, os
@@ -41,3 +41,18 @@ def test_photos(client):
     assert client.get(f'/api/items/{id}/photos').status_code==404
     new=client.post('/api/items',json=dict(D,name='New')).json()['id']
     assert client.get(f'/api/items/{new}/photos').json()=={}
+
+
+def test_photo_validation_and_replacement(client):
+    import base64
+    png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII='
+    item = client.post('/api/items', json=dict(D,name='Chair')).json()['id']
+    url = f'/api/items/{item}/photos/before'
+    assert client.put(url,json={'data':png}).status_code == 200
+    for invalid in ['data:image/png;base64,!!!!','data:image/png;base64,AAAA','data:image/png;base64,'+base64.b64encode(b'\x89PNG\r\n\x1a\n'+b'x'*2000000).decode()]:
+        assert client.put(url,json={'data':invalid}).status_code == 422
+    assert client.get(f'/api/items/{item}/photos').json() == {'before':png}
+    assert client.put('/api/items/999/photos/before',json={'data':png}).status_code == 404
+    assert client.put(f'/api/items/{item}/photos/invalid',json={'data':png}).status_code == 422
+    assert client.put(url,json={'data':png}).status_code == 200
+    assert client.get(f'/api/items/{item}/photos').json() == {'before':png}
