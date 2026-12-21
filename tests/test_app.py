@@ -54,5 +54,6 @@ def test_photo_validation_and_replacement(client):
     assert client.get(f'/api/items/{item}/photos').json() == {'before':png}
     assert client.put('/api/items/999/photos/before',json={'data':png}).status_code == 404
     assert client.put(f'/api/items/{item}/photos/invalid',json={'data':png}).status_code == 422
-    assert client.put(url,json={'data':png}).status_code == 200
-    assert client.get(f'/api/items/{item}/photos').json() == {'before':png}
+    replacement = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/w8AAgMBApWl9ZkAAAAASUVORK5CYII='
+    assert client.put(url,json={'data':replacement}).status_code == 200
+    assert client.get(f'/api/items/{item}/photos').json() == {'before':replacement}
