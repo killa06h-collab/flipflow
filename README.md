@@ -1,4 +1,4 @@
-# FlipFlow 2.0 · by KillaCode
+# FlipFlow 2.1 · by KillaCode
 
 A local-first furniture restoration business dashboard. Track inventory, costs, sales and evaluate potential deals. No API keys, subscriptions or hosting required.
 
@@ -20,7 +20,7 @@ python -m uvicorn app.main:app --reload
 
 ## Tests
 
-With the environment activated, run `python -m pytest -q`. If Node.js is installed, run `node --check app/static/app.js`. Tests use a temporary database, not your real inventory.
+With the environment activated, run `python -m pytest -q`. If Node.js is installed, run `node --check app/static/app.js` and `node --check app/static/studio.js`. Tests use a temporary database, not your real inventory.
 
 ## Architecture
 
@@ -60,4 +60,8 @@ Local deployment is free and complete using the command above. This version has 
 
 ## Verification
 
-Seven automated API tests passed in the build environment; JavaScript syntax check passed. Browser interactions and Mac-specific installation were not tested. This is an MVP, not a production SaaS.
+Run the current tests using the commands above. See UPGRADE.md for version 2.1 features. This is an MVP, not a production SaaS.
+
+## Transformation Studio
+
+Select an inventory piece and upload a before and after JPEG or PNG (up to 2,000,000 bytes each). For HEIC photos, open in macOS Preview and export as JPEG; reduce image size if needed. The picker resets after each attempt so the same file can be selected again. Check the saved-photo message and preview rather than the picker filename. The slider is enabled only when both photos exist. Different aspect ratios are letterboxed on opaque backgrounds to preserve the entire image; aligned photos taken from the same angle work best. Refresh and reselect the piece to verify persistence. Image validation checks signatures and size, not full decoding. No automatic resizing or HEIC conversion is included.
